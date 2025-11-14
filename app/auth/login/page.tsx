@@ -30,10 +30,18 @@ export default function LoginPage() {
         email,
         password,
       })
-      if (error) throw error
+      
+      if (error) {
+        throw error
+      }
       
       // Get user role and redirect accordingly
-      const { data: { user } } = await supabase.auth.getUser()
+      const { data: { user }, error: userError } = await supabase.auth.getUser()
+      
+      if (userError) {
+        throw userError
+      }
+      
       if (user) {
         const { data: profile, error: profileError } = await supabase
           .from('profiles')
@@ -41,15 +49,25 @@ export default function LoginPage() {
           .eq('id', user.id)
           .single()
         
-        if (!profileError && profile) {
-          if (profile.role === 'admin' || profile.role === 'editor') {
-            router.push("/admin")
-          } else {
-            router.push("/")
-          }
-        } else {
-          // If there's an error fetching profile, redirect to homepage
+        if (profileError) {
+          console.error("Profile error:", profileError)
+          // Redirect to homepage if there's a profile error
           router.push("/")
+          return
+        }
+        
+        if (!profile) {
+          // Redirect to homepage if no profile
+          router.push("/")
+          return
+        }
+        
+        if (profile.role === 'admin' || profile.role === 'editor') {
+          // Force a page refresh to ensure proper session state
+          window.location.href = "/admin"
+        } else {
+          // Force a page refresh for regular users
+          window.location.href = "/"
         }
       } else {
         router.push("/")

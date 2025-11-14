@@ -15,6 +15,7 @@ export function Header() {
   const [userName, setUserName] = useState<string | null>(null)
   const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([])
   const [isSheetOpen, setIsSheetOpen] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const supabase = createClient()
@@ -22,24 +23,47 @@ export function Header() {
     // Check if user is logged in
     const checkUser = async () => {
       try {
-        const { data: { user: currentUser } } = await supabase.auth.getUser()
+        setLoading(true)
+        const { data: { user: currentUser }, error: authError } = await supabase.auth.getUser()
+        
+        if (authError) {
+          console.error("Auth error in header:", authError)
+          setUser(null)
+          setUserRole(null)
+          setUserName(null)
+          return
+        }
+        
         if (currentUser) {
           setUser(currentUser)
           
           // Get user profile (role and name)
-          const { data: profile, error } = await supabase
+          const { data: profile, error: profileError } = await supabase
             .from('profiles')
             .select('role, full_name')
             .eq('id', currentUser.id)
             .single()
             
-          if (!error && profile) {
+          if (profileError) {
+            console.error("Profile error in header:", profileError)
+            setUserRole(null)
+            setUserName(null)
+          } else if (profile) {
             setUserRole(profile.role)
             setUserName(profile.full_name || currentUser.email || 'User')
           }
+        } else {
+          setUser(null)
+          setUserRole(null)
+          setUserName(null)
         }
       } catch (error) {
-        console.error("Error checking user:", error)
+        console.error("Error checking user in header:", error)
+        setUser(null)
+        setUserRole(null)
+        setUserName(null)
+      } finally {
+        setLoading(false)
       }
     }
     
@@ -53,18 +77,24 @@ export function Header() {
         // Get user profile (role and name)
         const fetchProfile = async () => {
           try {
-            const { data: profile, error } = await supabase
+            const { data: profile, error: profileError } = await supabase
               .from('profiles')
               .select('role, full_name')
               .eq('id', session.user.id)
               .single()
               
-            if (!error && profile) {
+            if (profileError) {
+              console.error("Profile error in auth listener:", profileError)
+              setUserRole(null)
+              setUserName(null)
+            } else if (profile) {
               setUserRole(profile.role)
               setUserName(profile.full_name || session.user.email || 'User')
             }
           } catch (error) {
-            console.error("Error fetching profile:", error)
+            console.error("Error fetching profile in auth listener:", error)
+            setUserRole(null)
+            setUserName(null)
           }
         }
         
@@ -75,16 +105,27 @@ export function Header() {
         setUserName(null)
       }
     })
-
+    
     return () => {
       subscription.unsubscribe()
     }
   }, [])
 
   const handleSignOut = async () => {
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    window.location.href = '/'
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.signOut()
+      
+      if (error) {
+        console.error("Sign out error:", error)
+      }
+      
+      // Force a full page reload to ensure clean state
+      window.location.href = '/'
+    } catch (error) {
+      console.error("Unexpected error during sign out:", error)
+      window.location.href = '/'
+    }
   }
 
   // Fetch categories for mobile menu
@@ -170,7 +211,10 @@ export function Header() {
 
           {/* Right Actions */}
           <div className="flex items-center gap-4">
-            {user ? (
+            {loading ? (
+              // Show loading state
+              <div className="h-10 w-24 bg-input rounded-md animate-pulse"></div>
+            ) : user ? (
               userRole === 'admin' || userRole === 'editor' ? (
                 <>
                   <Link href="/admin" className="sm:hidden">
