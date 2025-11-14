@@ -141,11 +141,11 @@ export function Header() {
             </Sheet>
           </div>
 
-          <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-            <div className="w-10 h-10 bg-gradient-to-br from-accent to-accent-light rounded-lg flex items-center justify-center shadow-lg">
+          <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity min-w-0">
+            <div className="w-10 h-10 bg-gradient-to-br from-accent to-accent-light rounded-lg flex items-center justify-center shadow-lg flex-shrink-0">
               <span className="text-white font-bold text-lg">V</span>
             </div>
-            <div className="text-3xl font-black text-accent drop-shadow-lg antialiased tracking-tight">
+            <div className="text-2xl md:text-3xl font-black text-accent drop-shadow-lg antialiased tracking-tight whitespace-nowrap overflow-hidden overflow-ellipsis">
               Voice of Truth
             </div>
           </Link>
@@ -161,11 +161,24 @@ export function Header() {
           <div className="flex items-center gap-4">
             {user ? (
               userRole === 'admin' || userRole === 'editor' ? (
-                <Link href="/admin">
-                  <Button className="hidden sm:inline-flex bg-accent hover:bg-accent-dark text-white shadow-lg">
-                    Admin Panel
-                  </Button>
-                </Link>
+                <>
+                  <Link href="/admin/" className="sm:hidden">
+                    <Button variant="outline" size="icon">
+                      <span className="sr-only">Admin Panel</span>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-layout-dashboard">
+                        <rect width="7" height="9" x="3" y="3" rx="1"/>
+                        <rect width="7" height="5" x="14" y="3" rx="1"/>
+                        <rect width="7" height="9" x="14" y="12" rx="1"/>
+                        <rect width="7" height="5" x="3" y="16" rx="1"/>
+                      </svg>
+                    </Button>
+                  </Link>
+                  <Link href="/admin/" className="hidden sm:block">
+                    <Button className="bg-accent hover:bg-accent-dark text-white shadow-lg">
+                      Admin Panel
+                    </Button>
+                  </Link>
+                </>
               ) : (
                 userName && <UserDropdown userName={userName} />
               )

@@ -20,7 +20,7 @@ export async function GET(request: Request) {
       
       if (!profileError && profile) {
         if (profile.role === 'admin' || profile.role === 'editor') {
-          return NextResponse.redirect(new URL("/admin", request.url))
+          return NextResponse.redirect(new URL("/admin/", request.url))
         }
       }
     }
