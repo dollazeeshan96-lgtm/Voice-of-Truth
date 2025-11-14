@@ -1,0 +1,184 @@
+"use client"
+
+import Link from "next/link"
+import { useState, useEffect } from "react"
+import { Button } from "@/components/ui/button"
+import { createClient } from "@/lib/supabase/client"
+import type { User } from "@supabase/supabase-js"
+import { Menu } from "lucide-react"
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet"
+import { UserDropdown } from "@/components/user-dropdown"
+
+export function Header() {
+  const [user, setUser] = useState<User | null>(null)
+  const [userRole, setUserRole] = useState<string | null>(null)
+  const [userName, setUserName] = useState<string | null>(null)
+  const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([])
+  const [isSheetOpen, setIsSheetOpen] = useState(false)
+
+  useEffect(() => {
+    const supabase = createClient()
+    
+    // Check if user is logged in
+    const checkUser = async () => {
+      const { data: { user: currentUser } } = await supabase.auth.getUser()
+      if (currentUser) {
+        setUser(currentUser)
+        
+        // Get user profile (role and name)
+        const { data: profile, error } = await supabase
+          .from('profiles')
+          .select('role, full_name')
+          .eq('id', currentUser.id)
+          .single()
+          
+        if (!error && profile) {
+          setUserRole(profile.role)
+          setUserName(profile.full_name || currentUser.email || 'User')
+        }
+      }
+    }
+    
+    checkUser()
+    
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        setUser(session.user)
+        
+        // Get user profile (role and name)
+        supabase
+          .from('profiles')
+          .select('role, full_name')
+          .eq('id', session.user.id)
+          .single()
+          .then(({ data: profile, error }) => {
+            if (!error && profile) {
+              setUserRole(profile.role)
+              setUserName(profile.full_name || session.user.email || 'User')
+            }
+          })
+      } else {
+        setUser(null)
+        setUserRole(null)
+        setUserName(null)
+      }
+    })
+    
+    return () => {
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  const handleSignOut = async () => {
+    const supabase = createClient()
+    await supabase.auth.signOut()
+    window.location.href = '/'
+  }
+
+  // Fetch categories for mobile menu
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const supabase = createClient()
+        const { data, error } = await supabase
+          .from('categories')
+          .select('id, name, slug')
+          .order('name')
+          
+        if (!error && data) {
+          setCategories(data)
+        }
+      } catch (error) {
+        // This error is for debugging purposes - keeping console.error
+        console.error("Error fetching categories:", error)
+      }
+    }
+    
+    fetchCategories()
+  }, [])
+
+  const handleCategoryClick = () => {
+    setIsSheetOpen(false)
+  }
+
+  return (
+    <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-border shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          {/* Mobile Menu Button - Only show on home page */}
+          <div className="md:hidden">
+            <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+              <SheetTrigger asChild>
+                <Button variant="outline" size="icon" className="mr-2">
+                  <Menu className="h-4 w-4" />
+                  <span className="sr-only">Toggle menu</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-64">
+                <SheetTitle className="sr-only">Categories</SheetTitle>
+                <SheetDescription className="sr-only">
+                  Browse articles by category
+                </SheetDescription>
+                <div className="flex flex-col h-full">
+                  <div className="p-4 border-b">
+                    <h2 className="text-lg font-semibold">Categories</h2>
+                  </div>
+                  <nav className="flex-1 py-4 space-y-2">
+                    {categories.map((category) => (
+                      <Link
+                        key={category.id}
+                        href={`/categories/${category.slug}`}
+                        className="block px-4 py-2 rounded-lg hover:bg-input transition-colors"
+                        onClick={handleCategoryClick}
+                      >
+                        {category.name}
+                      </Link>
+                    ))}
+                  </nav>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+
+          <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+            <div className="w-10 h-10 bg-gradient-to-br from-accent to-accent-light rounded-lg flex items-center justify-center shadow-lg">
+              <span className="text-white font-bold text-lg">V</span>
+            </div>
+            <div className="text-3xl font-black text-accent drop-shadow-lg antialiased tracking-tight">
+              Voice of Truth
+            </div>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-8">
+            <Link href="/categories" className="text-foreground hover:text-accent font-medium transition-colors">
+              Categories
+            </Link>
+          </nav>
+
+          {/* Right Actions */}
+          <div className="flex items-center gap-4">
+            {user ? (
+              userRole === 'admin' || userRole === 'editor' ? (
+                <Link href="/admin">
+                  <Button className="hidden sm:inline-flex bg-accent hover:bg-accent-dark text-white shadow-lg">
+                    Admin Panel
+                  </Button>
+                </Link>
+              ) : (
+                userName && <UserDropdown userName={userName} />
+              )
+            ) : (
+              <Link href="/auth/login">
+                <Button className="hidden sm:inline-flex bg-accent hover:bg-accent-dark text-white shadow-lg">
+                  Sign In
+                </Button>
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    </header>
+  )
+}
