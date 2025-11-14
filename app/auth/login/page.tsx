@@ -43,7 +43,7 @@ export default function LoginPage() {
         
         if (!profileError && profile) {
           if (profile.role === 'admin' || profile.role === 'editor') {
-            router.push("/admin")
+            router.push("/admin/")
           } else {
             router.push("/")
           }

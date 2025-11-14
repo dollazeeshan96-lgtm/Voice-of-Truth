@@ -21,21 +21,25 @@ export function Header() {
     
     // Check if user is logged in
     const checkUser = async () => {
-      const { data: { user: currentUser } } = await supabase.auth.getUser()
-      if (currentUser) {
-        setUser(currentUser)
-        
-        // Get user profile (role and name)
-        const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('role, full_name')
-          .eq('id', currentUser.id)
-          .single()
+      try {
+        const { data: { user: currentUser } } = await supabase.auth.getUser()
+        if (currentUser) {
+          setUser(currentUser)
           
-        if (!error && profile) {
-          setUserRole(profile.role)
-          setUserName(profile.full_name || currentUser.email || 'User')
+          // Get user profile (role and name)
+          const { data: profile, error } = await supabase
+            .from('profiles')
+            .select('role, full_name')
+            .eq('id', currentUser.id)
+            .single()
+            
+          if (!error && profile) {
+            setUserRole(profile.role)
+            setUserName(profile.full_name || currentUser.email || 'User')
+          }
         }
+      } catch (error) {
+        console.error("Error checking user:", error)
       }
     }
     
@@ -47,24 +51,31 @@ export function Header() {
         setUser(session.user)
         
         // Get user profile (role and name)
-        supabase
-          .from('profiles')
-          .select('role, full_name')
-          .eq('id', session.user.id)
-          .single()
-          .then(({ data: profile, error }) => {
+        const fetchProfile = async () => {
+          try {
+            const { data: profile, error } = await supabase
+              .from('profiles')
+              .select('role, full_name')
+              .eq('id', session.user.id)
+              .single()
+              
             if (!error && profile) {
               setUserRole(profile.role)
               setUserName(profile.full_name || session.user.email || 'User')
             }
-          })
+          } catch (error) {
+            console.error("Error fetching profile:", error)
+          }
+        }
+        
+        fetchProfile()
       } else {
         setUser(null)
         setUserRole(null)
         setUserName(null)
       }
     })
-    
+
     return () => {
       subscription.unsubscribe()
     }
@@ -145,7 +156,7 @@ export function Header() {
             <div className="w-10 h-10 bg-gradient-to-br from-accent to-accent-light rounded-lg flex items-center justify-center shadow-lg flex-shrink-0">
               <span className="text-white font-bold text-lg">V</span>
             </div>
-            <div className="text-2xl md:text-3xl font-black text-accent drop-shadow-lg antialiased tracking-tight whitespace-nowrap overflow-hidden overflow-ellipsis">
+            <div className="text-xl md:text-2xl font-black text-accent drop-shadow-lg antialiased tracking-tight whitespace-nowrap overflow-hidden overflow-ellipsis">
               Voice of Truth
             </div>
           </Link>

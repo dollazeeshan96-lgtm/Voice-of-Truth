@@ -11,13 +11,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   } = await supabase.auth.getUser()
 
   if (!user) {
+    // Redirect to login if no user
     redirect("/auth/login")
   }
 
   // Check if user is admin or editor
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single()
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", user.id).single()
 
-  if (!profile || !["admin", "editor"].includes(profile.role)) {
+  // If there's an error fetching the profile or the user doesn't have the right role
+  if (profileError || !profile || !["admin", "editor"].includes(profile.role)) {
+    // Redirect to homepage
     redirect("/")
   }
 
