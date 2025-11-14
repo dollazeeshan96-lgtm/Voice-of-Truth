@@ -15,7 +15,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/auth/login")
   }
 
-  // Check if user is admin or editor
+  // Since middleware now handles role checking, we can simplify this
+  // But we'll keep a basic check as a fallback
   const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", user.id).single()
 
   // If there's an error fetching the profile or the user doesn't have the right role
