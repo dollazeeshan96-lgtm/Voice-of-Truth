@@ -23,6 +23,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       redirect("/auth/login")
     }
 
+    // TEMPORARY: Allow all authenticated users for debugging
+    console.log("Admin layout accessed by:", user.email, user.id)
+    
+    // Uncomment the following lines once you've confirmed basic admin access works:
+    /*
     // Check if user is admin or editor
     const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", user.id).single()
 
@@ -37,6 +42,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       // Redirect to homepage
       redirect("/")
     }
+    */
 
     return (
       <div className="flex h-screen bg-background">

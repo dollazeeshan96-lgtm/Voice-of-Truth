@@ -43,32 +43,9 @@ export default function LoginPage() {
       }
       
       if (user) {
-        const { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', user.id)
-          .single()
-        
-        if (profileError) {
-          console.error("Profile error:", profileError)
-          // Redirect to homepage if there's a profile error
-          router.push("/")
-          return
-        }
-        
-        if (!profile) {
-          // Redirect to homepage if no profile
-          router.push("/")
-          return
-        }
-        
-        if (profile.role === 'admin' || profile.role === 'editor') {
-          // Force a page refresh to ensure proper session state
-          window.location.href = "/admin"
-        } else {
-          // Force a page refresh for regular users
-          window.location.href = "/"
-        }
+        // Instead of immediately checking the profile, let's redirect to a page that can handle this properly
+        // This avoids race conditions between profile creation and role checking
+        window.location.href = "/auth/callback"
       } else {
         router.push("/")
       }

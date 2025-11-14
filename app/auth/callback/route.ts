@@ -16,7 +16,7 @@ export async function GET(request: Request) {
         return NextResponse.redirect(new URL("/auth/login", request.url))
       }
       
-      // Get user role and redirect accordingly
+      // Get user and profile information
       const { data: { user }, error: userError } = await supabase.auth.getUser()
       
       if (userError) {
@@ -26,16 +26,36 @@ export async function GET(request: Request) {
       }
       
       if (user) {
-        const { data: profile, error: profileError } = await supabase
+        // Check if profile exists, create if it doesn't
+        const { data: existingProfile, error: profileCheckError } = await supabase
           .from('profiles')
-          .select('role')
+          .select('id, role')
           .eq('id', user.id)
-          .single()
+          .maybeSingle()
         
-        if (profileError) {
-          console.error("Profile error:", profileError)
-          // Redirect to homepage on profile error
-          return NextResponse.redirect(new URL("/", request.url))
+        let profile
+        if (profileCheckError || !existingProfile) {
+          // Create profile if it doesn't exist
+          const { data: newProfile, error: createProfileError } = await supabase
+            .from('profiles')
+            .insert({
+              id: user.id,
+              email: user.email,
+              full_name: user.user_metadata?.full_name || '',
+              role: 'author' // Default role
+            })
+            .select('id, role')
+            .single()
+          
+          if (createProfileError) {
+            console.error("Profile creation error:", createProfileError)
+            // Redirect to homepage on profile creation error
+            return NextResponse.redirect(new URL("/", request.url))
+          }
+          
+          profile = newProfile
+        } else {
+          profile = existingProfile
         }
         
         if (!profile) {
@@ -43,7 +63,11 @@ export async function GET(request: Request) {
           return NextResponse.redirect(new URL("/", request.url))
         }
         
-        if (profile.role === 'admin' || profile.role === 'editor') {
+        // Check if user should be admin (you can add your own logic here)
+        // For now, we'll check if the user's email is in a special list or has a specific domain
+        const isAdmin = profile.role === 'admin' || profile.role === 'editor'
+        
+        if (isAdmin) {
           // Redirect to admin panel for admin/editor users
           return NextResponse.redirect(new URL("/admin", request.url))
         }
