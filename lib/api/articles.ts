@@ -16,7 +16,14 @@ export async function getPublishedArticles(limit = 10, offset = 0) {
       author_id,
       published_at,
       view_count,
-      created_at
+      created_at,
+      category:categories (
+        name,
+        slug
+      ),
+      author:profiles (
+        full_name
+      )
       `,
       { count: "exact" },
     )
@@ -28,6 +35,7 @@ export async function getPublishedArticles(limit = 10, offset = 0) {
     console.error("[v0] Error fetching articles:", error)
     return { articles: [], total: 0 }
   }
+
   return { articles: data || [], total: count || 0 }
 }
 
@@ -49,7 +57,14 @@ export async function getArticleBySlug(slug: string) {
       published_at,
       view_count,
       created_at,
-      updated_at
+      updated_at,
+      category:categories (
+        name,
+        slug
+      ),
+      author:profiles (
+        full_name
+      )
       `,
     )
     .eq("slug", slug)
@@ -60,10 +75,15 @@ export async function getArticleBySlug(slug: string) {
     console.error("[v0] Error fetching article:", error)
     return null
   }
+
   return data
 }
 
-export async function getArticlesByCategory(categorySlug: string, limit = 10, offset = 0) {
+export async function getArticlesByCategory(
+  categorySlug: string,
+  limit = 10,
+  offset = 0,
+) {
   const supabase = await createServerClient()
 
   const { data, error, count } = await supabase
@@ -79,7 +99,14 @@ export async function getArticlesByCategory(categorySlug: string, limit = 10, of
       author_id,
       published_at,
       view_count,
-      created_at
+      created_at,
+      category:categories (
+        name,
+        slug
+      ),
+      author:profiles (
+        full_name
+      )
       `,
       { count: "exact" },
     )
@@ -92,10 +119,15 @@ export async function getArticlesByCategory(categorySlug: string, limit = 10, of
     console.error("[v0] Error fetching articles by category:", error)
     return { articles: [], total: 0 }
   }
+
   return { articles: data || [], total: count || 0 }
 }
 
-export async function searchArticles(query: string, limit = 10, offset = 0) {
+export async function searchArticles(
+  query: string,
+  limit = 10,
+  offset = 0,
+) {
   const supabase = await createServerClient()
 
   const { data, error, count } = await supabase
@@ -111,12 +143,21 @@ export async function searchArticles(query: string, limit = 10, offset = 0) {
       author_id,
       published_at,
       view_count,
-      created_at
+      created_at,
+      category:categories (
+        name,
+        slug
+      ),
+      author:profiles (
+        full_name
+      )
       `,
       { count: "exact" },
     )
     .eq("status", "published")
-    .or(`title.ilike.%${query}%,excerpt.ilike.%${query}%,content.ilike.%${query}%`)
+    .or(
+      `title.ilike.%${query}%,excerpt.ilike.%${query}%,content.ilike.%${query}%`,
+    )
     .order("published_at", { ascending: false })
     .range(offset, offset + limit - 1)
 
@@ -124,6 +165,7 @@ export async function searchArticles(query: string, limit = 10, offset = 0) {
     console.error("[v0] Error searching articles:", error)
     return { articles: [], total: 0 }
   }
+
   return { articles: data || [], total: count || 0 }
 }
 
@@ -132,7 +174,11 @@ export async function incrementArticleViews(articleId: string) {
 
   const { error } = await supabase
     .from("articles")
-    .update({ view_count: supabase.rpc("increment_views", { article_id: articleId }) })
+    .update({
+      view_count: supabase.rpc("increment_views", {
+        article_id: articleId,
+      }),
+    })
     .eq("id", articleId)
 
   if (error) {
